@@ -64,7 +64,7 @@ jobs:
           python-version-file: .python-version
       - name: Lint and test
         run: |
-          python -m pip install -e ".[dev]" build
+          python -m pip install -c constraints.txt -e ".[dev]" build
           ruff check .
           ruff format --check .
           pytest -q -n auto

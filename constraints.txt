@@ -1,0 +1,12 @@
+# The versions Eurogas Nexus ships (its requirements-runtime.lock). CI installs Eurogas Quant
+# with these (`pip install -c constraints.txt ...`), so the engines are tested on exactly what
+# runs in the product: a solver or NumPy release can change a result, and that change must
+# first show in Nexus's pinned upgrade, not silently here. Bump together with Nexus's lock;
+# tests/test_constraints.py keeps each pin inside pyproject.toml's range.
+annotated-types==0.8.0
+highspy==1.16.0
+numpy==2.4.6
+pydantic==2.13.5
+pydantic-core==2.46.5
+typing-extensions==4.16.0
+typing-inspection==0.4.4

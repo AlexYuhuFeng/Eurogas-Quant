@@ -155,3 +155,12 @@ def test_unrepresentably_small_step_has_a_coarser_step_error() -> None:
         optimize_storage_dispatch(
             _twh_facility(), [StoragePeriod("d", 30.0)], inventory_step_mwh=5e-324
         )
+
+
+def test_storage_dispatch_preserves_the_floor_for_a_sub_step_range() -> None:
+    facility = StorageFacility(5e-10, 0.0, 5e-10, 1.0, 1.0)
+
+    result = optimize_storage_dispatch(facility, [StoragePeriod("d", 30.0)], inventory_step_mwh=1.0)
+
+    assert result.terminal_inventory_mwh == 0.0
+    assert result.decisions[0].withdrawal_mwh == 5e-10
