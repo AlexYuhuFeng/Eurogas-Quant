@@ -1,1 +1,1 @@
-"""Risk engines: margin stress and capital and credit."""
+"""Risk engines: curve VaR, margin stress and capital and credit."""

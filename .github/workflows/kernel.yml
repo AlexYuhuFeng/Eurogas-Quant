@@ -1,0 +1,51 @@
+name: kernel
+
+# The optional native compute kernel (crates/eurogas-compute): builds it and runs the Rust unit
+# tests and the Rust-versus-NumPy parity tests, including edge inputs, against the library it
+# built. Called by ci.yml and release.yml, so a release needs it too. Without the library the
+# bridge falls back to NumPy and a parity test would compare NumPy with NumPy, so
+# EUROGAS_EXPECT_RUST_KERNEL=1 makes those tests fail unless the Rust library is the backend
+# that loaded (tests/support/rust_kernel.py).
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  kernel:
+    name: kernel
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version-file: .python-version
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Read the pinned Rust toolchain
+        id: toolchain
+        run: |
+          channel=$(python -c "import tomllib; print(tomllib.load(open('rust-toolchain.toml','rb'))['toolchain']['channel'])")
+          echo "channel=$channel" >> "$GITHUB_OUTPUT"
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1
+        with:
+          toolchain: ${{ steps.toolchain.outputs.channel }}
+      - name: Crate has no dependencies
+        run: pytest -q -n0 tests/test_kernel_crate.py
+      - name: Build the compute kernel (release, locked)
+        working-directory: crates/eurogas-compute
+        run: cargo build --release --locked
+      - name: Rust unit tests (locked)
+        working-directory: crates/eurogas-compute
+        run: cargo test --locked
+      - name: Parity with NumPy, edge inputs included, Rust library required
+        env:
+          EUROGAS_COMPUTE_LIB: ${{ github.workspace }}/crates/eurogas-compute/target/release/libeurogas_compute.so
+          EUROGAS_EXPECT_RUST_KERNEL: "1"
+        run: |
+          python -c "from eurogas_quant.compute_kernel import kernel_backend; b = kernel_backend(); print(b); assert b == 'rust_cdylib', b"
+          pytest -q -n0 -rs tests/test_rust_compute_kernel_parity.py tests/test_kernel_edge_parity.py tests/test_curve_var_audit.py

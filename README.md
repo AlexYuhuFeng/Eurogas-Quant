@@ -15,7 +15,12 @@ Eurogas Nexus, the desk's core platform, depends on a pinned release.
 The engines are moving here from Eurogas Nexus in steps (Eurogas-Nexus issue #236). Moved so
 far: the shared vocabulary (`eurogas_quant.ontology`: markets, currencies, quantities), gas days
 and returns (`eurogas_quant.market`), financing arithmetic (`eurogas_quant.economics`), margin
-stress and capital and credit (`eurogas_quant.risk`) and P&L explain (`eurogas_quant.portfolio`).
+stress, capital and credit and curve VaR (`eurogas_quant.risk`), P&L explain
+(`eurogas_quant.portfolio`), the LNG scheduling MILP (`eurogas_quant.lng`), HiGHS and BLAS thread
+control (`eurogas_quant.core`) and the native compute kernel (`eurogas_quant.compute_kernel`,
+with its Rust crate in `crates/eurogas-compute`). The wheel is pure Python and runs without the
+kernel, falling back to NumPy; the sdist carries the kernel's source for builders, who compile it
+and point `EUROGAS_COMPUTE_LIB` at the library.
 
 ## Releases
 
