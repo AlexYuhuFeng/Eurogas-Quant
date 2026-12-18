@@ -38,4 +38,8 @@ python -m pip install -e ".[dev]"
 ruff check . && pytest -q
 ```
 
+Code health is a ratchet (`tests/test_code_health.py`): no function may exceed 300 lines and no
+file 1,500. The two functions already over the limit are grandfathered at their current lengths,
+so they can only shrink; when one drops below 300 lines its entry must be removed.
+
 Python 3.13. See `AGENTS.md` for the rules every change follows. Proprietary; see `LICENSE`.
