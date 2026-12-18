@@ -12,12 +12,9 @@ fallback is inside the kernel module, ``force_numpy=True`` or a reference copied
 means the same exception type and message, or the same result to the tolerance of the existing
 parity test (``rtol=1e-11, atol=1e-9``; NaN equals NaN, infinities equal themselves).
 
-Two cases differ today; they are recorded as strict ``xfail`` with their inputs, not fixed here,
-because a changed number is the owner's decision (AGENTS.md Rule 4):
-
-* ``boil_off_delivered_fast`` with a NaN daily or extra voyage rate: Rust returns
-  ``(nan, nan)``, NumPy ``(loaded, 0.0)`` (Python's ``min``/``max`` drop the NaN).
-* ``tail_risk_fast`` on a 2-D array: Rust reads it as a flat vector, NumPy raises ``TypeError``.
+Two cases differed when the kernel moved here and are fixed: a boil-off rate that is not a
+finite number is refused by both backends (an unknown boil-off is not zero boil-off), and only a
+1-D P&L array goes to the Rust tail-risk function, so another shape is refused by both.
 
 Without a built library every test skips; the ``kernel`` CI job builds it and sets
 ``EUROGAS_EXPECT_RUST_KERNEL=1``, under which a missing library fails instead of skipping.
@@ -208,11 +205,6 @@ def test_the_confidence_levels_are_fixed_in_both_paths() -> None:
     assert tail_risk_fast(pnl) == pytest.approx(defaults, rel=RTOL, abs=ATOL)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Rust reads a 2-D P&L array as a flat vector; the NumPy path raises TypeError "
-    "(inputs: np.zeros((3, 3))). Owner decision, not fixed here.",
-)
 def test_tail_risk_two_dimensional_input() -> None:
     pnl = np.zeros((3, 3))
     _assert_agree(lambda: tail_risk_fast(pnl), lambda: tail_risk_metrics(pnl)[:4])
@@ -255,12 +247,6 @@ def test_boil_off_edge_inputs(name: str) -> None:
     )
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="a NaN boil-off rate: Rust returns (nan, nan), NumPy returns (loaded, 0.0) because "
-    "Python's min/max drop the NaN (inputs: 1e6 MWh, 3 + 3 days, daily rate NaN, or extra "
-    "voyage rate NaN with daily rate 0.1). Owner decision, not fixed here.",
-)
 @pytest.mark.parametrize(("rate", "extra"), [(math.nan, 0.0), (0.1, math.nan)])
 def test_boil_off_nan_rate(rate: float, extra: float) -> None:
     _assert_agree(
