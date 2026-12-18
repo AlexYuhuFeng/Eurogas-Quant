@@ -18,10 +18,12 @@ and returns (`eurogas_quant.market`) and financing arithmetic (`eurogas_quant.ec
 
 ## Releases
 
-A release is a person's decision: run the `release` workflow from the Actions tab on `main`
-("Run workflow"). It releases the version in `pyproject.toml` once, after lint and tests, as
-GitHub Release `vX.Y.Z` with the wheel, the sdist and their SHA-256 sums; a version already
-released is refused. Eurogas Nexus pins a release by the wheel's URL and hash.
+Release on version bump: when `main` carries a version (`pyproject.toml`) with no release yet,
+CI tests it, builds the wheel and sdist, proves the wheel installs on its own, attests their
+build provenance and publishes GitHub Release `vX.Y.Z` with `SHA256SUMS`
+(`.github/workflows/release.yml`). Merging a pull request that raises the version is the
+decision to release; a released version is never rebuilt. Eurogas Nexus pins a release by the
+wheel's URL and hash. Actions are pinned to commit SHAs and kept current by Dependabot.
 
 ## Development
 
