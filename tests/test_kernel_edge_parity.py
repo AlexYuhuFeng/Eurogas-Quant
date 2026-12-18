@@ -39,6 +39,7 @@ from eurogas_quant.compute_kernel import (
     two_factor_forward_curves_fast,
 )
 from eurogas_quant.lng.milp_optimizer import delivered_energy_after_boil_off
+from eurogas_quant.optimization.storage_lsmc import _lsmc_backward_step
 from eurogas_quant.risk.curve_var import ewma_scale_matrix, tail_risk_metrics
 from tests.support.rust_kernel import EXPECT_RUST_KERNEL_ENV, active_kernel_backend
 
@@ -376,9 +377,9 @@ def test_two_factor_forward_curves_refuse_mismatched_shapes_alike(f0, w1, w2) ->
 
 
 # --- Storage LSMC steps --------------------------------------------------------------------
-# The storage engine has not moved here, so the NumPy reference of each step is copied below
-# from its Eurogas Nexus home (``optimization/storage_lsmc.py::_lsmc_backward_step`` and the
-# NumPy branch of ``optimization/storage_extrinsic.py::_run_lsmc``) on synthetic move tables.
+# The backward step's NumPy reference is the engine's own ``storage_lsmc._lsmc_backward_step``.
+# The valuation step is inline in ``storage_extrinsic._run_lsmc``, so its NumPy reference is
+# copied below from that branch. Both run on synthetic move tables.
 
 
 def _move_tables(levels: int, per_level: int, seed: int) -> list[tuple[np.ndarray, ...]]:
@@ -400,22 +401,9 @@ def _move_tables(levels: int, per_level: int, seed: int) -> list[tuple[np.ndarra
 
 
 def _backward_reference(spot, regressed, disc_next, moves, c_wd, c_inj) -> np.ndarray:
-    n_reg, levels = regressed.shape
-    reg_rows = np.arange(n_reg)
-    val_curr = np.empty((n_reg, levels), dtype=np.float64)
-    spot_col = spot[:, None]
-    spot_sell = spot_col - c_wd
-    spot_buy = spot_col + c_inj
-    for g_idx, (inj, wdr, lo, hi, wt) in enumerate(moves):
-        cash = wdr[None, :] * spot_sell - inj[None, :] * spot_buy
-        cont_est = (1.0 - wt)[None, :] * regressed[:, lo] + wt[None, :] * regressed[:, hi]
-        best_m = np.argmax(cash + cont_est, axis=1)
-        b_lo = lo[best_m]
-        b_hi = hi[best_m]
-        b_wt = wt[best_m]
-        realised = (1.0 - b_wt) * disc_next[reg_rows, b_lo] + b_wt * disc_next[reg_rows, b_hi]
-        val_curr[:, g_idx] = cash[reg_rows, best_m] + realised
-    return val_curr
+    return _lsmc_backward_step(
+        spot, regressed, disc_next, moves, np.arange(regressed.shape[0]), c_wd, c_inj
+    )
 
 
 def _backward_inputs(n_paths: int, levels: int = 5, per_level: int = 4) -> dict[str, Any]:
