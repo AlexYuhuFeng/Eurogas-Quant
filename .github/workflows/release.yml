@@ -1,9 +1,9 @@
 name: release
 
 # Release on version bump: when main carries a version (pyproject.toml) that has no release yet,
-# CI tests it, builds the wheel and sdist, proves the wheel installs on its own, attests their
-# build provenance and publishes GitHub Release vX.Y.Z with them and SHA256SUMS. Merging a pull
-# request that raises the version is the decision to release; a released version is never
+# CI tests it (the native kernel included), builds the wheel and sdist, proves the wheel installs
+# on its own, attests their build provenance and publishes GitHub Release vX.Y.Z with them and
+# SHA256SUMS. Merging a pull request that raises the version is the decision to release; a released version is never
 # rebuilt or overwritten. "Run workflow" (Actions tab, on main) retries a release that failed.
 # Eurogas Nexus pins a release by the wheel's URL and SHA-256.
 
@@ -41,8 +41,14 @@ jobs:
             echo "new=true" >> "$GITHUB_OUTPUT"; echo "v$version will be released"
           fi
 
-  publish:
+  kernel:
+    # The native kernel builds and agrees with NumPy; a release needs it as CI does.
     needs: check
+    if: needs.check.outputs.new == 'true'
+    uses: ./.github/workflows/kernel.yml
+
+  publish:
+    needs: [check, kernel]
     if: needs.check.outputs.new == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20

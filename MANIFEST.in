@@ -1,0 +1,7 @@
+# The sdist carries the native kernel's source so a builder (the Eurogas Nexus API image) can
+# compile it from the released sdist. The wheel stays pure Python and does not contain it.
+include rust-toolchain.toml
+include crates/eurogas-compute/Cargo.toml
+include crates/eurogas-compute/Cargo.lock
+recursive-include crates/eurogas-compute/src *.rs
+prune crates/eurogas-compute/target
