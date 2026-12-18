@@ -31,7 +31,7 @@ jobs:
           channel=$(python -c "import tomllib; print(tomllib.load(open('rust-toolchain.toml','rb'))['toolchain']['channel'])")
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@6c977a6ca4077a0ceb28ffbe03f59d46e9ac8772 # v1
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: ${{ steps.toolchain.outputs.channel }}
       - name: Crate has no dependencies
