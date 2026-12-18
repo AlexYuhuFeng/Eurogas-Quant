@@ -218,6 +218,14 @@ def build_speed_voyage_options(
     return tuple(out)
 
 
+def _require_finite_boil_off_rates(daily_rate: float, extra_voyage_rate: float) -> None:
+    if not (math.isfinite(daily_rate) and math.isfinite(extra_voyage_rate)):
+        raise ValueError(
+            "a boil-off rate must be a finite number, got daily "
+            f"{daily_rate!r} and extra voyage {extra_voyage_rate!r}"
+        )
+
+
 def delivered_energy_after_boil_off(
     loaded_energy_mwh: float,
     daily_boil_off_rate: float,
@@ -226,8 +234,12 @@ def delivered_energy_after_boil_off(
     *,
     extra_voyage_boil_off_rate: float = 0.0,
 ) -> tuple[float, float]:
-    """Exact compounded boil-off mass conservation: returns ``(delivered_mwh, lost_mwh)``."""
+    """Exact compounded boil-off mass conservation: returns ``(delivered_mwh, lost_mwh)``.
 
+    A rate that is not a finite number is refused: an unknown boil-off is not zero boil-off.
+    """
+
+    _require_finite_boil_off_rates(daily_boil_off_rate, extra_voyage_boil_off_rate)
     voy_rate = min(0.99, max(0.0, daily_boil_off_rate + extra_voyage_boil_off_rate))
     wait_rate = min(0.99, max(0.0, daily_boil_off_rate))
     retained = ((1.0 - voy_rate) ** max(0, voyage_days)) * ((1.0 - wait_rate) ** max(0, wait_days))

@@ -5,4 +5,4 @@ The engines move here from Eurogas Nexus one step at a time (Eurogas-Nexus issue
 
 from __future__ import annotations
 
-__version__ = "0.4.0"
+__version__ = "0.4.1"

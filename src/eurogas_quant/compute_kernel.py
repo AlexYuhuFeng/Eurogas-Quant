@@ -182,7 +182,9 @@ def tail_risk_fast(
     """Return ``(var_95, var_99, cvar_975, cvar_95)`` using Rust cdylib when present."""
 
     arr = np.ascontiguousarray(pnl, dtype=np.float64)
-    if not force_numpy:
+    # Only a 1-D P&L array goes to the kernel; any other shape takes the NumPy path, which
+    # refuses it, so both backends answer the same.
+    if not force_numpy and arr.ndim == 1:
         lib = _load_rust_lib()
         if lib is not None:
             out = (ctypes.c_double * 4)()
@@ -209,8 +211,17 @@ def boil_off_delivered_fast(
     extra_voy_bor: float = 0.0,
     force_numpy: bool = False,
 ) -> tuple[float, float]:
-    """Return ``(delivered_mwh, lost_mwh)`` using Rust cdylib when present."""
+    """Return ``(delivered_mwh, lost_mwh)`` using Rust cdylib when present.
 
+    A rate that is not a finite number is refused by both backends.
+    """
+
+    from eurogas_quant.lng.milp_optimizer import (
+        _require_finite_boil_off_rates,
+        delivered_energy_after_boil_off,
+    )
+
+    _require_finite_boil_off_rates(daily_bor, extra_voy_bor)
     if not force_numpy:
         lib = _load_rust_lib()
         if lib is not None:
@@ -224,8 +235,6 @@ def boil_off_delivered_fast(
                 )
             )
             return delivered, float(loaded_mwh) - delivered
-
-    from eurogas_quant.lng.milp_optimizer import delivered_energy_after_boil_off
 
     return delivered_energy_after_boil_off(
         loaded_mwh,
