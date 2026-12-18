@@ -1,0 +1,40 @@
+name: release
+
+# A tag vX.Y.Z publishes eurogas-quant X.Y.Z: the wheel and sdist, built from the tagged commit
+# after the same lint and tests as CI, attached to a GitHub Release with their SHA-256 sums.
+# Eurogas Nexus pins a release by its wheel's URL and SHA-256 in its hash-checked locks.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Install
+        run: python -m pip install -e ".[dev]" build
+      - name: The tag names the package version
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME is not v$version"; exit 1; }
+      - name: Lint and test
+        run: |
+          ruff check .
+          ruff format --check .
+          pytest -q -n auto
+      - name: Build
+        run: python -m build
+      - name: Checksums
+        run: cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "eurogas-quant $GITHUB_REF_NAME" --notes "Built from ${GITHUB_SHA}. Pin the wheel by URL and the SHA-256 in SHA256SUMS."

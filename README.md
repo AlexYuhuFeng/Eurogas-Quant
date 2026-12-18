@@ -12,7 +12,14 @@ optional native Rust kernel:
 No database, network or web code: callers pass plain values in and get immutable results back.
 Eurogas Nexus, the desk's core platform, depends on a pinned release.
 
-The engines are moving here from Eurogas Nexus in steps (Eurogas-Nexus issue #236).
+The engines are moving here from Eurogas Nexus in steps (Eurogas-Nexus issue #236). Moved so
+far: the shared vocabulary (`eurogas_quant.ontology`: markets, currencies, quantities), gas days
+and returns (`eurogas_quant.market`) and financing arithmetic (`eurogas_quant.economics`).
+
+## Releases
+
+A tag `vX.Y.Z` publishes the wheel and sdist to GitHub Releases with their SHA-256 sums
+(`.github/workflows/release.yml`); Eurogas Nexus pins a release by the wheel's URL and hash.
 
 ## Development
 
