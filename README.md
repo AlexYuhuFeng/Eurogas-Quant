@@ -14,8 +14,8 @@ Eurogas Nexus, the desk's core platform, depends on a pinned release.
 
 The engines are moving here from Eurogas Nexus in steps (Eurogas-Nexus issue #236). Moved so
 far: the shared vocabulary (`eurogas_quant.ontology`: markets, currencies, quantities), gas days
-and returns (`eurogas_quant.market`) financing arithmetic (`eurogas_quant.economics`), margin stress and capital and credit
-(`eurogas_quant.risk`) and P&L explain (`eurogas_quant.portfolio`).
+and returns (`eurogas_quant.market`), financing arithmetic (`eurogas_quant.economics`), margin
+stress and capital and credit (`eurogas_quant.risk`) and P&L explain (`eurogas_quant.portfolio`).
 
 ## Releases
 
