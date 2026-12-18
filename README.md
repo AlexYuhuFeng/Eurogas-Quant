@@ -18,8 +18,10 @@ and returns (`eurogas_quant.market`) and financing arithmetic (`eurogas_quant.ec
 
 ## Releases
 
-A tag `vX.Y.Z` publishes the wheel and sdist to GitHub Releases with their SHA-256 sums
-(`.github/workflows/release.yml`); Eurogas Nexus pins a release by the wheel's URL and hash.
+A release is a person's decision: run the `release` workflow from the Actions tab on `main`
+("Run workflow"). It releases the version in `pyproject.toml` once, after lint and tests, as
+GitHub Release `vX.Y.Z` with the wheel, the sdist and their SHA-256 sums; a version already
+released is refused. Eurogas Nexus pins a release by the wheel's URL and hash.
 
 ## Development
 

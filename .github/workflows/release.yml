@@ -1,10 +1,13 @@
 name: release
 
-# A tag vX.Y.Z publishes eurogas-quant X.Y.Z: the wheel and sdist, built from the tagged commit
-# after the same lint and tests as CI, attached to a GitHub Release with their SHA-256 sums.
-# Eurogas Nexus pins a release by its wheel's URL and SHA-256 in its hash-checked locks.
+# Publishes eurogas-quant X.Y.Z (the version in pyproject.toml): the wheel and sdist, built after
+# the same lint and tests as CI, attached to a GitHub Release vX.Y.Z with their SHA-256 sums.
+# A release is a person's decision: run this workflow from the Actions tab on main ("Run
+# workflow"), or push a tag vX.Y.Z naming the package version. A version already released is
+# refused, never overwritten. Eurogas Nexus pins a release by its wheel's URL and SHA-256.
 
 on:
+  workflow_dispatch:
   push:
     tags: ["v*.*.*"]
 
@@ -21,10 +24,18 @@ jobs:
           python-version-file: .python-version
       - name: Install
         run: python -m pip install -e ".[dev]" build
-      - name: The tag names the package version
+      - name: The release is the package version, released once
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml','rb'))['project']['version'])")
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME is not v$version"; exit 1; }
+          echo "TAG=v$version" >> "$GITHUB_ENV"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME is not v$version"; exit 1; }
+          else
+            test "$GITHUB_REF_NAME" = "main" || { echo "release from main only, not $GITHUB_REF_NAME"; exit 1; }
+          fi
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version is already released"; exit 1; fi
       - name: Lint and test
         run: |
           ruff check .
@@ -37,4 +48,4 @@ jobs:
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --title "eurogas-quant $GITHUB_REF_NAME" --notes "Built from ${GITHUB_SHA}. Pin the wheel by URL and the SHA-256 in SHA256SUMS."
+        run: gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "eurogas-quant $TAG" --notes "Built from ${GITHUB_SHA}. Pin the wheel by URL and the SHA-256 in SHA256SUMS."
